@@ -13,6 +13,7 @@ export const FIXED = {
   cap: "最多到一百塊。",
   hint: "試試看發亮的這個錢錢。",
   "free-start": "把錢幣放進來玩吧！",
+  review: "你付對了！看看你放的錢",
   "merge-5": "變成五塊囉！",
   "merge-10": "變成十塊囉！",
   "split-10": "換成兩個五塊囉！",

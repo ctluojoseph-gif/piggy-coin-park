@@ -14,7 +14,6 @@ import {
   fixedPlan,
   nowPlan,
   questionPlan,
-  successPlan,
   welcomeQuestionPlan,
 } from "./narration.js";
 import { accessorySVG, animalSVG, handSVG, itemSVG, piggySVG } from "./art.js";
@@ -107,6 +106,9 @@ function openModal(sheetId) {
 function closeModal() {
   $("#modal").classList.remove("open");
   $("#modal").setAttribute("aria-hidden", "true");
+  $$("#modal .sheet").forEach((sheet) => {
+    sheet.hidden = true;
+  });
 }
 
 function refreshPiggies() {
@@ -260,6 +262,7 @@ function updateHud() {
   sumEl.classList.add("pop");
   $("#tray").dataset.sum = String(now);
   $("#tray").classList.toggle("has-coins", state.tray.length > 0);
+  if (!state.busy) $("#tray").classList.remove("is-review");
   const empty = $("#tray-empty");
   if (state.free) {
     empty.hidden = state.tray.length > 0;
@@ -500,6 +503,7 @@ function goHome() {
   closeModal();
   $("#settings").classList.remove("open");
   $("#btn-next").hidden = true;
+  $("#tray").classList.remove("is-review");
   $("#hand-hint").hidden = true;
   $("#title").textContent = "小豬存錢樂園";
   showScreen("home");
@@ -509,7 +513,13 @@ function goHome() {
 }
 
 function goParent() {
+  clearTimeout(state.advanceTimer);
   clearFloaters();
+  closeModal();
+  state.busy = false;
+  state.advanced = false;
+  $("#btn-next").hidden = true;
+  $("#tray").classList.remove("is-review");
   state.picks = [];
   state.priceDigits = "";
   $("#parent-hint").textContent = "請家長選 1～2 樣商品，再輸入總價。";
@@ -822,37 +832,31 @@ function flyCoinsToPiggy() {
 
 function beginSuccess() {
   state.busy = true;
+  state.advanced = false;
   updateMerge();
-  const praiseIndex = Math.floor(Math.random() * PRAISE_LINES.length);
-  let unlocked = [];
+  const praise = PRAISE_LINES[Math.floor(Math.random() * PRAISE_LINES.length)];
   if (state.mode === "level") {
     state.sessionStars += 1;
-    unlocked = store.setLevelStars(state.levelId, state.sessionStars);
+    store.setLevelStars(state.levelId, state.sessionStars);
     const star = $(`#starbar .star:nth-child(${state.sessionStars})`);
     if (star) star.classList.add("on");
-    flyStar(star);
   }
-  const plan = successPlan(praiseIndex, unlocked);
   const crossed = store.addCoins(state.tray.map((coin) => coin.value));
   state.pendingParty = crossed && !store.data.piggyCelebrated;
   refreshPiggies();
-  audio.fanfare();
-  confetti();
   mood("happy");
-  $("#customer")?.classList.add("dance");
+  $("#tray").classList.add("is-review");
   const custBubble = $("#cust-bubble");
   if (custBubble) {
     custBubble.hidden = false;
-    custBubble.textContent = "謝謝光臨！";
+    custBubble.textContent = "付對了！";
   }
-  narrate(plan);
-  flyCoinsToPiggy();
+  showBubble(fixedPlan("review").text);
+  audio.speak(praise.text, [praise.id]);
   $("#btn-next").hidden = false;
-  $("#btn-next").textContent = nextLabel();
-  setPhase("success");
-  const wait = state.mode === "level" && state.qIndex < state.questions.length - 1 ? 2800 : 2000;
+  $("#btn-next").textContent = "下一題";
+  setPhase("review");
   clearTimeout(state.advanceTimer);
-  state.advanceTimer = setTimeout(continueAfterSuccess, motionOn() ? wait : 40);
 }
 
 function continueAfterSuccess() {
@@ -860,12 +864,27 @@ function continueAfterSuccess() {
   state.advanced = true;
   clearTimeout(state.advanceTimer);
   $("#btn-next").hidden = true;
-  if (state.pendingParty) {
-    state.pendingParty = false;
-    openParty(() => finishAdvance());
-    return;
+  $("#tray").classList.remove("is-review");
+  audio.fanfare();
+  confetti();
+  $("#customer")?.classList.add("dance");
+  const custBubble = $("#cust-bubble");
+  if (custBubble) {
+    custBubble.hidden = false;
+    custBubble.textContent = "謝謝光臨！";
   }
-  finishAdvance();
+  flyCoinsToPiggy();
+  const go = () => {
+    if (state.screen !== "play") return;
+    if (state.pendingParty) {
+      state.pendingParty = false;
+      openParty(() => finishAdvance());
+      return;
+    }
+    finishAdvance();
+  };
+  clearTimeout(state.advanceTimer);
+  state.advanceTimer = setTimeout(go, motionOn() ? 700 : 40);
 }
 
 function finishAdvance() {
@@ -923,7 +942,10 @@ function showClear({ title, msg, buttons }) {
     el.type = "button";
     el.className = button.primary ? "btn btn-primary" : "btn btn-soft";
     el.textContent = button.label;
-    el.addEventListener("click", button.onClick);
+    el.addEventListener("click", () => {
+      closeModal();
+      button.onClick();
+    });
     box.appendChild(el);
   });
   openModal("sheet-clear");
