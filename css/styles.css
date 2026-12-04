@@ -293,6 +293,7 @@ h1, h2, p { margin: 0; }
   min-height: 0; overflow: auto; touch-action: pan-y;
 }
 .tray.exchange-on { box-shadow: inset 0 0 0 4px #ffd056, 0 0 0 4px rgba(255, 208, 86, .45); }
+.tray.is-review { box-shadow: inset 0 0 0 4px #7ed9b0, 0 0 0 6px rgba(126, 217, 176, .45); }
 
 .totals { display: flex; gap: 8px; }
 .total-card {

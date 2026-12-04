@@ -1,4 +1,4 @@
-const CACHE = "piggy-coin-park-v3";
+const CACHE = "piggy-coin-park-v4";
 const CORE = [
   "./",
   "./index.html",
